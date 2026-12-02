@@ -1,0 +1,29 @@
+{
+  "rows": 2000,
+  "columns": [
+    "property_id",
+    "sqft",
+    "year_built",
+    "neighborhood",
+    "lat",
+    "lon",
+    "price",
+    "assessed_value",
+    "tax_year",
+    "image_idx",
+    "image_file",
+    "price_per_sqft",
+    "age",
+    "assessed_ratio",
+    "school_id",
+    "school_lon",
+    "school_lat",
+    "school_dist_asof_km",
+    "transit_id",
+    "transit_lon",
+    "transit_lat",
+    "transit_dist_asof_km"
+  ],
+  "rejected_rows": 0,
+  "mean_price": 2963697.0
+}

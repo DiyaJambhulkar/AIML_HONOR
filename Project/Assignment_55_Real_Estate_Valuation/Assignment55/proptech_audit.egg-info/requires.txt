@@ -1,0 +1,10 @@
+numpy
+pandas
+numba
+scipy
+
+[dl]
+torch
+
+[spark]
+pyspark
