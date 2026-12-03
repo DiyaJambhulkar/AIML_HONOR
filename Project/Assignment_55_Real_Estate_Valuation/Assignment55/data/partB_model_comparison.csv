@@ -1,5 +1,0 @@
-model,R2_mean,RMSE_mean
-GradientBoosting,0.8139,0.2121
-RandomForest,0.8007,0.2194
-LinearRegression,0.7467,0.2475
-Ridge,0.7467,0.2475
