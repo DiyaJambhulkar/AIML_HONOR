@@ -1,0 +1,103 @@
+(2000, 22)
+               count unique    top freq       mean             std       min        25%        50%        75%         max
+sqft          2000.0    NaN    NaN  NaN  2253.7245      997.802972     503.0    1381.25     2259.0     3110.0      3999.0
+year_built    2000.0    NaN    NaN  NaN   1985.866         21.1067    1950.0     1968.0     1986.0     2004.0      2022.0
+neighborhood    2000      5  North  475        NaN             NaN       NaN        NaN        NaN        NaN         NaN
+price         2000.0    NaN    NaN  NaN  2963697.0  1448611.534498  592000.0  1865000.0  2751000.0  3750500.0  11386000.0
+
+======================================================================
+1. Patsy formula + OLS (statsmodels)
+======================================================================
+R-squared = 0.7703 | adj. R-squared = 0.7688 | n = 2000
+F-test p-value = 0
+                                               coef  std_err  p_value
+Intercept                                   14.9573   0.0300   0.0000
+C(neighborhood)[T.East]                     -0.3400   0.0218   0.0000
+C(neighborhood)[T.North]                    -0.2747   0.0216   0.0000
+C(neighborhood)[T.South]                    -0.4197   0.0216   0.0000
+C(neighborhood)[T.West]                     -0.2545   0.0217   0.0000
+standardize(sqft)                            0.4911   0.0195   0.0000
+standardize(sqft):C(neighborhood)[T.East]   -0.1081   0.0225   0.0000
+standardize(sqft):C(neighborhood)[T.North]  -0.0778   0.0223   0.0005
+standardize(sqft):C(neighborhood)[T.South]  -0.1339   0.0224   0.0000
+standardize(sqft):C(neighborhood)[T.West]   -0.0865   0.0225   0.0001
+bs(year_built, df=4)[0]                      0.1499   0.0504   0.0029
+bs(year_built, df=4)[1]                     -0.2399   0.0403   0.0000
+bs(year_built, df=4)[2]                      0.4223   0.0444   0.0000
+bs(year_built, df=4)[3]                      0.3193   0.0316   0.0000
+                            OLS Regression Results                            
+==============================================================================
+Dep. Variable:          np.log(price)   R-squared:                       0.770
+Model:                            OLS   Adj. R-squared:                  0.769
+Method:                 Least Squares   F-statistic:                     512.2
+Date:                Thu, 03 Dec 2026   Prob (F-statistic):               0.00
+Time:                        02:06:04   Log-Likelihood:                 43.865
+No. Observations:                2000   AIC:                            -59.73
+Df Residuals:                    1986   BIC:                             18.68
+Df Model:                          13                                         
+Covariance Type:            nonrobust                                         
+==============================================================================
+
+======================================================================
+2. White's test for heteroskedasticity
+======================================================================
+White LM statistic = 132.02, p-value = 2.496e-07
+White F statistic  = 2.28, p-value = 1.267e-07
+Conclusion: heteroskedasticity detected (p < 0.05) -> use robust standard errors
+                                            OLS_se  HC3_robust_se
+Intercept                                   0.0300         0.0288
+C(neighborhood)[T.East]                     0.0218         0.0214
+C(neighborhood)[T.North]                    0.0216         0.0214
+C(neighborhood)[T.South]                    0.0216         0.0206
+C(neighborhood)[T.West]                     0.0217         0.0215
+standardize(sqft)                           0.0195         0.0190
+standardize(sqft):C(neighborhood)[T.East]   0.0225         0.0224
+standardize(sqft):C(neighborhood)[T.North]  0.0223         0.0227
+
+======================================================================
+2b. Patsy design matrices and contrast coding
+======================================================================
+Treatment contrasts (reference = Central): ['Intercept', "C(neighborhood, Treatment(reference='Central'))[T.East]", "C(neighborhood, Treatment(reference='Central'))[T.North]", "C(neighborhood, Treatment(reference='Central'))[T.South]", "C(neighborhood, Treatment(reference='Central'))[T.West]"]
+Sum contrasts (deviation from grand mean): ['Intercept', 'C(neighborhood, Sum)[S.Central]', 'C(neighborhood, Sum)[S.East]', 'C(neighborhood, Sum)[S.North]', 'C(neighborhood, Sum)[S.South]']
+R2 treatment = 0.7070 | R2 sum = 0.7070  (same fit, different meaning of coefficients)
+Treatment coding: each coefficient = difference from Central
+                     coef
+Intercept          15.096
+T.East             -0.350
+T.North            -0.289
+T.South            -0.438
+T.West             -0.276
+standardize(sqft)   0.399
+Sum coding: each coefficient = difference from the grand mean (last level, West, is implied)
+                     coef
+Intercept          14.825
+S.Central           0.270
+S.East             -0.080
+S.North            -0.019
+S.South            -0.167
+standardize(sqft)   0.399
+Durbin-Watson = 2.017 (about 2 means no residual autocorrelation)
+Jarque-Bera = 3.16, p = 0.206, skew = -0.096, kurtosis = 2.972
+VIF (sqft, year, lat, lon): [np.float64(1.0), np.float64(1.0), np.float64(1.0), np.float64(1.0)]
+
+======================================================================
+3. Hold-out validation of the Patsy model
+======================================================================
+Hold-out R2 = 0.7620, RMSE(log price) = 0.2399
+
+======================================================================
+4. scikit-learn: Pipeline + ColumnTransformer + model comparison
+======================================================================
+              model  R2_mean  RMSE_mean
+0  GradientBoosting   0.8139     0.2121
+1      RandomForest   0.8007     0.2194
+2  LinearRegression   0.7467     0.2475
+3             Ridge   0.7467     0.2475
+scaler mean learned on TRAIN fold only: [2243.14 1986.1    21.15]
+mean of the FULL data (not used)      : [2253.72 1985.87   21.15]
+No information from the test fold leaked into preprocessing.
+Best model: GradientBoosting (CV R2 = 0.8139, RMSE = 0.2121)
+
+======================================================================
+Part B – what was shown
+======================================================================

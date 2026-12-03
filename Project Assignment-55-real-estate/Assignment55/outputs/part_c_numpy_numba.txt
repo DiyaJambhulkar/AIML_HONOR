@@ -1,0 +1,66 @@
+2000 properties, 60 schools, 40 stations
+
+======================================================================
+1. All-pairs Haversine matrix with ufunc.outer
+======================================================================
+matrix shapes: (2000, 60) (2000, 40)
+matrix values match the direct formula
+       dist_school_km  dist_transit_km
+count        2000.000         2000.000
+mean            1.480            2.074
+std             0.769            1.235
+min             0.025            0.018
+25%             0.893            1.108
+50%             1.391            1.858
+75%             1.990            2.821
+max             4.281            5.730
+Python loop: 531.0 ms | broadcasting: 0.83 ms | speed-up ~ 641x
+
+======================================================================
+2. Strides: rolling windows without copying + memory layout
+======================================================================
+window view shape: (1996, 5) | shares memory: True
+as_strided rolling mean == pandas rolling mean
+C-contiguous: True | F-contiguous: True
+strides C: (24000, 8)  strides F: (8, 24000)
+                           C-order (ms)  F-order (ms)
+sum over rows (axis=1)             6.24          7.05
+sum over columns (axis=0)          7.17          6.49
+
+======================================================================
+2b. ufunc methods: reduceat, accumulate, outer
+======================================================================
+  neighborhood    n  mean_price
+0      Central  163   4126920.0
+1         East  434   2858161.0
+2        North  475   3069303.0
+3        South  471   2482503.0
+4         West  457   3035199.0
+running max of price (south -> north): first 3 = [1178000. 2559000. 2611000.] | last = 11386000.0
+np.multiply.outer shape: (3, 4)
+
+======================================================================
+2c. Numba @vectorize – a compiled ufunc
+======================================================================
+type: DUFunc | inputs: 4 | outputs: 1
+Numba @vectorize object behaves like a ufunc: it broadcasts over arrays of any shape
+NumPy outer version: 7.69 ms | Numba @vectorize: 5.53 ms | results identical
+
+======================================================================
+3. @guvectorize spatial-lag kernel
+======================================================================
+spatial_lag computed in 5.6 ms (incl. first-call compile)
+guvectorize result matches the NumPy reference
+properties without neighbours inside 1.5 km: 0
+correlation(price, spatial lag) = 0.212
+saved ../data/master_enriched.csv (2000, 26)
+   property_id  dist_school_km  dist_transit_km  spatial_lag_price
+0            1        1.056146         2.098064       2.682528e+06
+1            2        2.805284         3.236549       2.314037e+06
+2            3        1.449049         0.225059       2.903820e+06
+3            4        0.609383         1.083449       2.710792e+06
+4            5        2.725364         1.398636       2.130455e+06
+
+======================================================================
+Part C – what was shown
+======================================================================

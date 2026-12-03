@@ -1,0 +1,38 @@
+(2000, 26) (2000, 32, 32, 3)
+
+======================================================================
+1. HDF5 with a structured dtype
+======================================================================
+file size: 5.5 MB
+images
+images/mean_rgb
+images/photos
+tabular
+tabular/properties
+attrs: {'n_properties': np.int64(2000), 'project': 'Assignment 55 - Real Estate Valuation'}
+HDF5 round-trip verified. First row: (1, 2888, 2022, b'West', 21.205480967648235, 79.00610902075735, 4221000.0, 1.0561464, 2.098064)
+
+======================================================================
+2. np.memmap – read images without loading everything into RAM
+======================================================================
+mean brightness of images 0-99 (read lazily): 101.13
+memmap verified; file size = 6.1 MB
+
+======================================================================
+3. Geographically Weighted Regression with @njit
+======================================================================
+GWR is @njit(parallel=True) on 2 thread(s)
+first call (incl. JIT compile): 13.25s | second call: 0.091s
+serial: 0.130s | parallel: 0.090s | same result (speed-up depends on CPU cores)
+Global OLS : R2 = 0.7023, RMSE = 0.2695
+GWR (3 km) : R2 = 0.7595, RMSE = 0.2422
+local sqft coefficient: min 0.334, mean 0.396, max 0.456
+max |GWR(huge bandwidth) - OLS| = 7.969447324285284e-11
+
+======================================================================
+4. Visualisations
+======================================================================
+
+======================================================================
+Part D – what was shown
+======================================================================

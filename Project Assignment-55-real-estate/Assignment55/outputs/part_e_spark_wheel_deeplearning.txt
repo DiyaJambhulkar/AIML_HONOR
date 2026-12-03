@@ -1,0 +1,135 @@
+(2000, 26) (2000, 32, 32, 3)
+
+======================================================================
+1. PySpark (local mode)
+======================================================================
+parquet written: 248 KB
+rows: 2000 | columns: 25
++------------+---+---------+------------------+
+|neighborhood|  n|avg_price|avg_price_per_sqft|
++------------+---+---------+------------------+
+|     Central|163|4126920.0|            1844.0|
+|       North|475|3069303.0|            1404.0|
+|        West|457|3035199.0|            1420.0|
+|        East|434|2858161.0|            1327.0|
+|       South|471|2482503.0|            1219.0|
++------------+---+---------+------------------+
+
+
+======================================================================
+Catalyst optimizer: inspect the query plans
+======================================================================
+== Parsed Logical Plan ==
+'Aggregate ['neighborhood], ['neighborhood, 'avg('price) AS avg_price#117, 'count(*) AS n#118]
++- Filter (sqft#1L > cast(1000 as bigint))
+   +- Relation [property_id#0L,sqft#1L,year_built#2L,neighborhood#3,lat#4,lon#5,price#6,assessed_value#7,tax_year#8L,image_idx#9L,price_per_sqft#10,age#11L,assessed_ratio#12,school_id#13L,school_lon#14,school_lat#15,school_dist_asof_km#16,transit_id#17L,transit_lon#18,transit_lat#19,transit_dist_asof_km#20,dist_school_km#21,dist_transit_km#22,nearest_school_id#23L,spatial_lag_price#24] parquet
+
+== Analyzed Logical Plan ==
+neighborhood: string, avg_price: double, n: bigint
+Aggregate [neighborhood#3], [neighborhood#3, avg(price#6) AS avg_price#117, count(1) AS n#118L]
++- Filter (sqft#1L > cast(1000 as bigint))
+   +- Relation [property_id#0L,sqft#1L,year_built#2L,neighborhood#3,lat#4,lon#5,price#6,assessed_value#7,tax_year#8L,image_idx#9L,price_per_sqft#10,age#11L,assessed_ratio#12,school_id#13L,school_lon#14,school_lat#15,school_dist_asof_km#16,transit_id#17L,transit_lon#18,transit_lat#19,transit_dist_asof_km#20,dist_school_km#21,dist_transit_km#22,nearest_school_id#23L,spatial_lag_price#24] parquet
+
+== Optimized Logical Plan ==
+Aggregate [neighborhood#3], [neighborhood#3, avg(price#6) AS avg_price#117, count(1) AS n#118L]
++- Project [neighborhood#3, price#6]
+   +- Filter (isnotnull(sqft#1L) AND (sqft#1L > 1000))
+      +- Relation [property_id#0L,sqft#1L,year_built#2L,neighborhood#3,lat#4,lon#5,price#6,assessed_value#7,tax_year#8L,image_idx#9L,price_per_sqft#10,age#11L,assessed_ratio#12,school_id#13L,school_lon#14,school_lat#15,school_dist_asof_km#16,transit_id#17L,transit_lon#18,transit_lat#19,transit_dist_asof_km#20,dist_school_km#21,dist_transit_km#22,nearest_school_id#23L,spatial_lag_price#24] parquet
+
+== Physical Plan ==
+AdaptiveSparkPlan isFinalPlan=false
++- HashAggregate(keys=[neighborhood#3], functions=[avg(price#6), count(1)], output=[neighborhood#3, avg_price#117, n#118L])
+   +- Exchange hashpartitioning(neighborhood#3, 4), ENSURE_REQUIREMENTS, [plan_id=109]
+      +- HashAggregate(keys=[neighborhood#3], functions=[partial_avg(price#6), partial_count(1)], output=[neighborhood#3, sum#149, count#150L, count#151L])
+         +- Project [neighborhood#3, price#6]
+            +- Filter (isnotnull(sqft#1L) AND (sqft#1L > 1000))
+               +- FileScan parquet [sqft#1L,neighborhood#3,price#6] Batched: true, DataFilters: [isnotnull(sqft#1L), (sqft#1L > 1000)], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/content/Assignment55/data/spark/properties.parquet], PartitionFilters: [], PushedFilters: [IsNotNull(sqft), GreaterThan(sqft,1000)], ReadSchema: struct<sqft:bigint,neighborhood:string,price:double>
+
+
+======================================================================
+RDD API (low-level): average price per neighbourhood with reduceByKey
+======================================================================
+partitions: 4
+{'Central': 4126920, 'East': 2858161, 'North': 3069303, 'South': 2482503, 'West': 3035199}
+RDD result equals the DataFrame result
+
+======================================================================
+Spark ETL (packaged in the wheel): clean, derive columns, write partitioned Parquet
+======================================================================
+{'rows_in': 2000, 'rows_out': 2000}
+partition folders: ['neighborhood=Central', 'neighborhood=East', 'neighborhood=North', 'neighborhood=South', 'neighborhood=West']
++------------+----------+---------+
+|neighborhood|price_lakh|size_band|
++------------+----------+---------+
+|       North|      16.5|   medium|
+|       North|      22.6|    large|
+|       North|     15.12|    small|
+|       North|     28.85|   medium|
+|       North|      24.9|   medium|
++------------+----------+---------+
+only showing top 5 rows
+{
+  "rows": 2000,
+  "out_of_bounds": 0,
+  "avg_price_by_neighborhood": {
+    "West": 3035199.0,
+    "North": 3069303.0,
+    "East": 2858161.0,
+    "South": 2482503.0,
+    "Central": 4126920.0
+  }
+}
+total null cells: 0
+
+======================================================================
+2. Build, install and test the .whl
+======================================================================
+build return code: 0
+wheel file: ['proptech_audit-0.1.0-py3-none-any.whl']
+pip install (wheel -> temp folder) return code: 0
+version 0.1.0
+installed from: /tmp/wheel_test_vep1l4hr/proptech_audit/__init__.py
+distance km 15.2
+
+
+======================================================================
+Unit tests (verification)
+======================================================================
+........                                                                 [100%]
+8 passed in 14.80s
+
+
+======================================================================
+3. PyTorch multi-modal fusion network
+======================================================================
+train: [(1600,), (1600, 6), (1600, 3, 32, 32), (1600,)]
+Tabular only               params=  3893  time=8.4s  final val RMSE (log-price) = 0.2268
+Tabular + Image (fusion)   params=  6853  time=24.6s  final val RMSE (log-price) = 0.1649
+                          parameters  train time (s)  val RMSE (log price)
+Tabular only                  3893.0             8.4                0.2268
+Tabular + Image (fusion)      6853.0            24.6                0.1649
+Adding the photo branch changes validation RMSE by 27.3% (positive = better)
+
+======================================================================
+4. FastAI Learner (optional)
+======================================================================
+[0, 1.000986933708191, 0.9393697381019592, '00:00']
+[1, 0.8807727098464966, 0.47617778182029724, '00:00']
+[2, 0.5673623085021973, 0.1635396033525467, '00:00']
+[3, 0.3806322515010834, 0.13218340277671814, '00:00']
+[4, 0.27833718061447144, 0.12789669632911682, '00:00']
+[5, 0.21438443660736084, 0.11664357781410217, '00:00']
+[6, 0.17432986199855804, 0.11663974076509476, '00:00']
+[7, 0.14979608356952667, 0.1117355227470398, '00:00']
+[8, 0.1341206282377243, 0.11193428188562393, '00:00']
+[9, 0.12417995929718018, 0.11274437606334686, '00:00']
+[10, 0.11683579534292221, 0.11118081957101822, '00:00']
+[11, 0.11117462068796158, 0.11207744479179382, '00:00']
+[12, 0.10694655776023865, 0.11181475967168808, '00:00']
+[13, 0.10373594611883163, 0.11065197736024857, '00:00']
+[14, 0.10176369547843933, 0.11078823357820511, '00:00']
+FastAI fusion model - validation RMSE (log price) = 0.1645
+
+======================================================================
+Part E – what was shown
+======================================================================
